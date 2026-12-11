@@ -1,0 +1,13 @@
+import {useState} from 'react'
+import {Bars,GraphPlot,Trace} from '../components/Visuals'
+import {bitsLabel,qaoa} from '../utils/simulation'
+import type {Graph,Run,Saved} from '../types/lab'
+export default function QAOALab({graph,onSave}:{graph:Graph;onSave:(s:Saved)=>void}) {
+  const [depth,D]=useState(1),[shots,S]=useState(512),[seed,B]=useState(42),[run,R]=useState<{result:Run,depth:number,shots:number}|null>(null),[saved,V]=useState(false)
+  return <><section className="title"><div className="kicker">03 / OPTIMIZE</div><h1>QAOA Laboratory</h1><p>Optimize the current Max-Cut graph using an ideal statevector simulation and seeded parameter search.</p></section>
+  <div className="grid"><section className="card"><h2>Experiment settings</h2><p>{graph.nodes} nodes · {graph.edges.length} weighted edges</p><div className="fields"><label>Depth<select value={depth} onChange={e=>D(+e.target.value)}><option>1</option><option>2</option><option>3</option></select></label><label>Shots<select value={shots} onChange={e=>S(+e.target.value)}><option>128</option><option>512</option><option>1024</option></select></label><label>Seed<input type="number" value={seed} onChange={e=>B(+e.target.value)}/></label></div>
+  <div className="actions"><button className="primary" onClick={()=>{R({result:qaoa(graph,depth,shots,seed),depth,shots});V(false)}}>Run simulation</button>{run&&<button disabled={saved} onClick={()=>{onSave({id:crypto.randomUUID(),date:new Date().toISOString(),graph,depth:run.depth,shots:run.shots,result:run.result});V(true)}}>{saved?'Saved locally':'Save run'}</button>}</div>
+  {run&&<dl className="stats"><div><dt>Best sampled cut</dt><dd>{run.result.best.toFixed(2)}</dd></div><div><dt>Expected cut</dt><dd>{run.result.expected.toFixed(3)}</dd></div><div><dt>Optimal outcome probability</dt><dd>{(100*run.result.chance).toFixed(1)}%</dd></div></dl>}</section>
+  <section className="card"><h2>{run?'Best sampled partition':'Current graph'}</h2><GraphPlot graph={graph} bits={run?.result.bits}/>{run&&<p>Bitstring <code>{bitsLabel(run.result.bits,graph.nodes)}</code> · rightmost bit is node 0.</p>}</section></div>
+  {run&&<div className="grid"><section className="card"><h2>Most sampled outcomes</h2><p>Up to 12 outcomes of {run.shots} total shots.</p><Bars rows={run.result.counts}/></section><section className="card"><h2>Optimizer trace</h2><Trace values={run.result.history}/><p>Best expected cut so far, plotted by evaluation.</p><pre>{'H on all qubits → '+Array.from({length:run.depth},(_,i)=>`cost γ=${run.result.params[2*i].toFixed(3)}, mixer β=${run.result.params[2*i+1].toFixed(3)}`).join('\n→ ')+'\n→ measure'}</pre></section></div>}</>
+}
