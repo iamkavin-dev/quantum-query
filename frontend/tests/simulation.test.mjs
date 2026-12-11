@@ -41,7 +41,7 @@ test('comparison detects equal undirected graphs and weight differences',()=>{
  assert.equal(sameGraph(triangle,applyEdge(other,{u:0,v:1,weight:2},'0:1')),false)
 })
 
-const {scenarios,caseRequest,summarizeCase}=await import('../src/utils/caseStudies.ts')
+const {scenarios,caseRequest,summarizeCase,portfolioMetrics}=await import('../src/utils/caseStudies.ts')
 test('a reduced timetable cannot include slots outside the model',()=>{
  const request=caseRequest(scenarios[0],1,[[0],[0,1],[1]],null)
  assert.deepEqual(request.availability,[[0],[0],[]])
@@ -55,4 +55,14 @@ test('a closed route is rotated to start and end at the named depot',()=>{
 })
 test('advanced inputs preserve the case study problem type',()=>{
  assert.throws(()=>caseRequest(scenarios[0],2,[],'{"problem":"allocation"}'),/problem type/)
+})
+
+test('finance metrics use only the assets returned by each solver run',()=>{
+ const s=scenarios.find(s=>s.id==='portfolio')
+ const input=caseRequest(s,2,[],null)
+ assert.deepEqual(portfolioMetrics(input,{selected:[1,3]}),{assets:['Asset B','Asset D'],returnScore:18,variance:11})
+ assert.deepEqual(portfolioMetrics(input,{selected:[0,2]}),{assets:['Asset A','Asset C'],returnScore:12,variance:3})
+ assert.match(summarizeCase(s,input,{selected:[0,2]}).detail,/Total model return score: 12/)
+ assert.equal(input.risk,2)
+ assert.equal(s.input.risk,1)
 })

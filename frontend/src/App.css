@@ -110,3 +110,10 @@ details[open] summary{margin-bottom:12px}
 .case-result .grid{align-items:start}
 @media(max-width:800px){.case-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:575px){.case-grid .nav-card{gap:7px}.case-grid .case-category{font-size:9px}.case-result .section-heading{align-items:flex-start;flex-direction:column}}
+
+.finance-section{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(110deg,#15292e,var(--panel));border-color:#345452}
+.finance-section h2{margin:6px 0}
+.finance-section p{margin:0}
+.finance-section button{display:flex;align-items:center;gap:8px;text-align:left;flex-shrink:0}
+.finance-section button[aria-pressed=true]{border-color:#58ad9b;background:#173032}
+@media(max-width:575px){.finance-section{align-items:flex-start;flex-direction:column}}
