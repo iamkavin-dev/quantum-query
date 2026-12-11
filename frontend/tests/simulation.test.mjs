@@ -25,3 +25,18 @@ test('statevector stays normalized and QAOA finds a single-edge optimal cut',()=
 test('100% unbiased readout at flip rate 0.5 has half probability of a cut',()=>{
  assert.ok(Math.abs(readoutNoise(single,[.7,.4],.5).chance-.5)<1e-12)
 })
+
+const {applyEdge,sameGraph}=await import('../src/utils/workspace.ts')
+test('edge editing changes a weight without adding a duplicate',()=>{
+ const edited=applyEdge(triangle,{u:1,v:0,weight:4},'0:1')
+ assert.equal(edited.edges.length,triangle.edges.length)
+ assert.equal(edited.edges[0].weight,4)
+ assert.equal(triangle.edges[0].weight,1)
+ assert.throws(()=>applyEdge(edited,{u:1,v:0,weight:2},null),/already exists/)
+ assert.throws(()=>applyEdge(edited,{u:0,v:0,weight:2},null),/different nodes/)
+})
+test('comparison detects equal undirected graphs and weight differences',()=>{
+ const other={nodes:triangle.nodes,edges:[...triangle.edges].reverse().map(e=>({u:e.v,v:e.u,weight:e.weight}))}
+ assert.ok(sameGraph(triangle,other))
+ assert.equal(sameGraph(triangle,applyEdge(other,{u:0,v:1,weight:2},'0:1')),false)
+})

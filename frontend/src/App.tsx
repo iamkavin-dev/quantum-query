@@ -11,28 +11,34 @@ import History from './pages/History'
 import Applications from './pages/Applications'
 import HybridLoop from './pages/HybridLoop'
 import VQELab from './pages/VQELab'
+import {Icon} from './components/Icon'
+import WorkspaceSearch from './components/WorkspaceSearch'
 import {useStored} from './hooks/useStored'
 import {checkBackend} from './services/api'
 import {triangle} from './utils/simulation'
 import type {Graph,Saved} from './types/lab'
 import './App.css'
 
-const pages = [
- ['home','Overview'],['playground','Qubit Playground'],['graph','Graph Studio'],['qaoa','QAOA Lab'],
- ['benchmark','Algorithm Arena'],['noise','Noise Lab'],['landscape','Energy Landscape'],
- ['research','Research Lab'],['history','History'],['applications','Applications'],
- ['hybrid','Hybrid Loop'],['vqe','VQE Lab'],
-]
-function route() {const p=window.location.hash.slice(1);return pages.some(([id])=>id===p)?p:'home'}
+const groups = [
+ {label:'Workspace',pages:[['home','Overview','Workspace metrics'],['graph','Graph Studio','Graph and edge editor'],['qaoa','QAOA Lab','Quantum Max-Cut optimization'],['benchmark','Algorithm Arena','Compare quantum and classical solvers'],['history','Experiment History','Saved runs and reports']]},
+ {label:'Quantum labs',pages:[['playground','Qubit Playground','Gates and measurements'],['hybrid','Hybrid Loop','Quantum and classical optimization loop'],['landscape','Energy Landscape','Parameter heatmap'],['noise','Noise Lab','Readout error and mitigation'],['vqe','VQE Lab','Ground state energy']]},
+ {label:'Research',pages:[['research','Research Lab','Depth sweeps'],['applications','Applications','Scheduling, portfolio, and routing']]},
+] as const
+const pages=groups.flatMap(group=>[...group.pages])
+function route(){const p=window.location.hash.slice(1);return pages.some(([id])=>id===p)?p:'home'}
 export default function App(){
- const [page,P]=useState(route),[graph,G]=useStored<Graph>('qq.graph.v1',triangle),[runs,R]=useStored<Saved[]>('qq.runs.v1',[]),[online,O]=useState(false)
- useEffect(()=>{const listener=()=>P(route());window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener)},[])
- useEffect(()=>{const ctl=new AbortController();void checkBackend(ctl.signal).then(O).catch(()=>{});return()=>ctl.abort()},[])
+ const [page,P]=useState(route),[graph,G]=useStored<Graph>('qq.graph.v1',triangle),[runs,R]=useStored<Saved[]>('qq.runs.v1',[]),[online,O]=useState<boolean|null>(null)
+ useEffect(()=>{const listener=()=>{P(route());window.scrollTo(0,0)};window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener)},[])
+ useEffect(()=>{const ctl=new AbortController();void checkBackend(ctl.signal).then(O).catch(()=>{if(!ctl.signal.aborted)O(false)});return()=>ctl.abort()},[])
  const go=(id:string)=>{window.location.hash=id;window.scrollTo(0,0)}
  const graphKey=JSON.stringify(graph)
- return <div className="layout"><aside className="sidebar"><a className="brand" href="#home"><span>◈</span><span>QUANTUM<br/><b>QUERY</b></span></a><div className="section-label">LAB WORKSPACE</div><nav aria-label="Lab pages">{pages.map(([id,name],i)=><a key={id} href={`#${id}`} aria-current={page===id?'page':undefined}><small>{String(i).padStart(2,'0')}</small>{name}</a>)}</nav><div className="sidebar-foot">SIMULATOR · NO HARDWARE</div></aside>
- <main id="main"><header className="top"><span>QUANTUM OPTIMIZATION STUDIO</span><span className="badge"><i/>{online?'FastAPI connected':'Browser simulation'}</span></header>
- {page==='home'&&<Dashboard go={go}/>}
+ const current=pages.find(([id])=>id===page)?.[1]??'Overview'
+ return <div className="layout"><a className="skip-link" href="#main" onClick={e=>{e.preventDefault();document.getElementById('main')?.focus()}}>Skip to content</a>
+ <aside className="sidebar"><a className="brand" href="#home"><span className="brand-mark"><Icon name="qaoa" size={20}/></span><span><strong>Quantum Query</strong><small>RESEARCH WORKSPACE</small></span></a>
+ <nav aria-label="Lab pages">{groups.map(group=><div className="nav-group" key={group.label}><div className="section-label">{group.label}</div>{group.pages.map(([id,name])=><a key={id} href={`#${id}`} aria-current={page===id?'page':undefined}><Icon name={id} size={16}/>{name}</a>)}</div>)}</nav>
+ <div className="sidebar-foot"><span/> EDUCATIONAL SIMULATOR</div></aside>
+ <main id="main" tabIndex={-1}><header className="top"><div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{current}</strong></div><div className="top-actions"><WorkspaceSearch pages={pages} go={go}/><span className={`badge ${online?'':'badge-neutral'}`}><i/>{online?'FastAPI connected':online===null?'Checking API':'Browser simulation'}</span></div></header>
+ {page==='home'&&<Dashboard go={go} graph={graph} runs={runs} online={online}/>}
  {page==='playground'&&<Playground/>}
  {page==='graph'&&<GraphStudio graph={graph} onChange={G}/>}
  {page==='qaoa'&&<QAOALab key={graphKey} graph={graph} onSave={run=>R([run,...runs].slice(0,50))}/>}
@@ -44,5 +50,5 @@ export default function App(){
  {page==='applications'&&<Applications graph={graph} go={go}/>}
  {page==='hybrid'&&<HybridLoop graph={graph}/>}
  {page==='vqe'&&<VQELab/>}
- <footer>QUANTUM QUERY <span>·</span> Educational simulation. No claim of quantum advantage.</footer></main></div>
+ <footer>Quantum Query <span>·</span> Educational simulation. No claim of quantum advantage.</footer></main></div>
 }
