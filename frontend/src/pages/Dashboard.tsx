@@ -6,7 +6,7 @@ const modules=[
  ['graph','Graph Studio','Build and edit weighted graphs.'],
  ['benchmark','Algorithm Arena','Compare QAOA with classical baselines.'],
  ['noise','Noise Lab','Measure the effect of readout errors.'],
- ['research','Research Lab','Run repeatable parameter sweeps.'],
+ ['applications','Real-world applications','Try six practical optimization case studies.'],
 ]
 export default function Dashboard({go,graph,runs,online}:{go:(page:string)=>void;graph:Graph;runs:Saved[];online:boolean|null}) {
  const latest=runs[0]

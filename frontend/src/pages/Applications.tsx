@@ -1,33 +1,58 @@
 import {useState} from 'react'
-import {api,errorText} from '../services/api'
+import {api,ApiUnavailable,errorText} from '../services/api'
+import {Icon} from '../components/Icon'
+import {GraphPlot} from '../components/Visuals'
+import {csv,validateGraph} from '../utils/simulation'
+import {caseRequest,scenarios,summarizeCase} from '../utils/caseStudies'
+import type {CaseResult} from '../utils/caseStudies'
 import type {Graph} from '../types/lab'
 
-const examples=[
-  ['Max-Cut','Assign each node to one of two groups to maximize weighted edges crossing the boundary.','Run the Max-Cut solver in Graph Studio and QAOA Lab.'],
-  ['Portfolio selection','Choose assets using modeled returns and independent variances.','Illustrative data only, not an investment recommendation.'],
-  ['Graph coloring','Assign colors so neighboring nodes differ.','The exact demo accepts up to 16 binary variables (nodes × colors).'],
-  ['Traveling salesperson','Find a short route visiting every location once and returning to the start.','The exact demo accepts three or four cities.'],
-  ['Resource allocation','Assign workers to distinct tasks while maximizing total modeled value.','The exact demo accepts up to four workers and tasks.'],
-  ['Timetable scheduling','Assign each task to an available time without putting conflicting tasks in the same slot.','Availability contains allowed slot indices by task; conflicts are pairs of task indices.'],
-]
-function sample(index:number,graph:Graph):unknown {
-  switch(index){
-    case 1:return {problem:'portfolio',returns:[2,1,3],variances:[.5,.1,1],picks:2,risk:1}
-    case 2:return {problem:'coloring',graph:graph.nodes<=5?graph:{nodes:3,edges:[{u:0,v:1,weight:1},{u:1,v:2,weight:1},{u:0,v:2,weight:1}]},colors:3}
-    case 3:return {problem:'tsp',cities:[[0,0],[0,1],[1,1],[1,0]]}
-    case 4:return {problem:'allocation',values:[[1,3],[4,1]]}
-    default:return {problem:'scheduling',slots:2,availability:[[0],[0,1],[1]],conflicts:[[0,1]]}
-  }
+const scheduleAvailability=()=>((scenarios[0].input.availability as number[][]).map(a=>a.slice()))
+function RouteMap({coordinates,route,names}:{coordinates:unknown;route:number[];names:string[]}){
+ if(!Array.isArray(coordinates)||!coordinates.every(p=>Array.isArray(p)&&p.length===2&&p.every(c=>typeof c==='number'))||!route.every(i=>coordinates[i]))return null
+ const points=coordinates as [number,number][]
+ const span=(i:0|1)=>{const p=points.map(v=>v[i]);return [Math.min(...p),Math.max(...p)]}
+ const [x0,x1]=span(0),[y0,y1]=span(1)
+ const scale=Math.min(230/Math.max(x1-x0,1),120/Math.max(y1-y0,1))
+ const xy=points.map(([x,y])=>[150+(x-(x0+x1)/2)*scale,95-(y-(y0+y1)/2)*scale])
+ return <svg viewBox="0 0 300 190" className="graph-svg" role="img" aria-label={`Route: ${route.map(i=>names[i]??`Stop ${i+1}`).join(' to ')}`}>
+ <polyline points={route.map(i=>xy[i].join(',')).join(' ')} fill="none" stroke="#76ead1" strokeWidth="3"/>
+ {xy.map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="11" fill="#14383c" stroke="#76ead1" strokeWidth="2"/><text x={x} y={y+4} textAnchor="middle">{i+1}</text></g>)}</svg>
 }
-export default function Applications({graph,go}:{graph:Graph;go:(page:string)=>void}) {
-  const [active,A]=useState(0),[input,I]=useState(''),[result,R]=useState<Record<string,unknown>|null>(null),[busy,B]=useState(false),[error,E]=useState('')
-  function select(i:number){A(i);I(i?JSON.stringify(sample(i,graph),null,2):'');R(null);E('')}
-  async function run(){
+
+export default function Applications({graph,setGraph,go}:{graph:Graph;setGraph:(graph:Graph)=>void;go:(page:string)=>void}) {
+ const [active,A]=useState(0),[value,V]=useState<number|undefined>(2),[availability,Avail]=useState(scheduleAvailability)
+ const [custom,C]=useState<string|null>(null),[result,R]=useState<{summary:CaseResult;input:Record<string,unknown>}|null>(null),[busy,B]=useState(false),[error,E]=useState('')
+ const item=scenarios[active]
+ function reset(i:number){A(i);V(scenarioDefault(i));Avail(scheduleAvailability());C(null);R(null);E('')}
+ function scenarioDefault(i:number){const option=scenarios[i].control;return option?Number(scenarios[i].input[option.key]):undefined}
+ function toggle(session:number,slot:number){Avail(availability.map((list,i)=>i===session?(list.includes(slot)?list.filter(j=>j!==slot):[...list,slot]):list));R(null)}
+ async function run(){
     B(true);E('');R(null)
-    try{R(await api<Record<string,unknown>>('/solve/application',JSON.parse(input)))}
-    catch(err){E(errorText(err))}finally{B(false)}
-  }
-  return <><section className="title"><div className="kicker">09 / EXPLORE</div><h1>Applications</h1><p>Run small exact optimization examples using the local FastAPI backend.</p></section><section className="card"><div className="actions">{examples.map(([name],i)=><button disabled={busy} aria-pressed={i===active} onClick={()=>select(i)} key={name}>{name}</button>)}</div><h2>{examples[active][0]}</h2><p>{examples[active][1]}</p><p>{examples[active][2]}</p>
-  {active===0?<button onClick={()=>go('qaoa')}>Open QAOA Lab</button>:<><label>Problem input (JSON)<textarea spellCheck={false} rows={10} value={input} onChange={e=>I(e.target.value)}/></label><button className="primary" disabled={busy} onClick={()=>void run()}>{busy?'Solving…':'Solve with FastAPI'}</button></>}
-  {error&&<p className="error" role="alert">{error}</p>}{result&&<div aria-live="polite"><h3>Exact solver result</h3><pre>{JSON.stringify(result,null,2)}</pre></div>}</section></>
+    try{
+      const request=caseRequest(item,value,availability,custom)
+      if(item.id==='cut'&&!validateGraph(request))throw Error('Enter a weighted graph with 2–10 nodes and unique edges.')
+      const path=item.id==='cut'?'/solve/classical':'/solve/application'
+      const raw=await api<Record<string,unknown>|Record<string,unknown>[]>(path,item.id==='cut'?{graph:request,seed:42}:request)
+      R({summary:summarizeCase(item,request,raw),input:request})
+    }catch(err){E(err instanceof ApiUnavailable?'FastAPI is unavailable. Start the local backend to run this example.':errorText(err))}finally{B(false)}
+ }
+ const preview=caseRequest(item,value,availability,null)
+ const summary=result?.summary
+ return <><section className="title"><div className="kicker">RESEARCH / CASE STUDIES</div><h1>Real-world applications</h1><p>Explore how an everyday problem becomes an optimization model. Each case uses clearly labeled fictional data and a real solver.</p></section>
+ <div className="module-grid case-grid">{scenarios.map((s,i)=><button className="card nav-card" key={s.id} disabled={busy} aria-pressed={active===i} onClick={()=>reset(i)}><span className="module-icon"><Icon name={s.icon} size={20}/></span><span className="case-category">{s.category}</span><div><h3>{s.name}</h3><p>{s.method}</p></div></button>)}</div>
+ <div className="grid case-workspace"><section className="card"><div className="kicker">THE SCENARIO</div><h2>{item.name}</h2><p>{item.story}</p><h3>What the solver optimizes</h3><p>{item.rule}</p><h3>What this model leaves out</h3><p>{item.limits}</p>
+ {item.id==='route'&&<ol className="case-points">{item.labels.map((label,i)=><li key={label}>{i+1}. {label}</li>)}</ol>}
+ {item.id==='cut'&&<div className="actions"><button disabled={busy} onClick={()=>{C(JSON.stringify(graph,null,2));R(null);E('')}}>Use active graph</button><button disabled={busy} onClick={()=>{try{const model=caseRequest(item,value,availability,custom);if(!validateGraph(model))throw Error('Enter a valid graph before opening QAOA.');setGraph(model);go('qaoa')}catch(err){E(errorText(err))}}}>Open scenario in QAOA Lab <Icon name="arrow" size={15}/></button></div>}</section>
+ <section className="card"><div className="kicker">TRY IT</div><h2>Case settings</h2>
+ {item.control&&<label>{item.control.label}<input disabled={busy||custom!==null} type="number" min={item.control.min} max={item.control.max} step={item.control.step} value={value??''} onChange={e=>{const n=Number(e.target.value);if(n>=item.control!.min&&n<=item.control!.max)V(n);R(null)}}/></label>}
+ {item.id==='schedule'&&<div className="availability"><p>Choose the slots each session can use.</p>{item.labels.map((label,i)=><fieldset key={label} disabled={busy||custom!==null}><legend>{label}</legend>{['09:00','10:00'].slice(0,value??2).map((slot,j)=><label className="check" key={slot}><input type="checkbox" checked={availability[i].includes(j)} onChange={()=>toggle(i,j)}/>{slot}</label>)}</fieldset>)}</div>}
+ <details className="case-json"><summary>Advanced input (JSON)</summary><label>Problem input<textarea disabled={busy} spellCheck={false} rows={8} value={custom??JSON.stringify(preview,null,2)} onChange={e=>{C(e.target.value);R(null);E('')}}/></label>{custom!==null&&<p className="status-note">Using your custom JSON instead of the controls above.</p>}</details>
+ <div className="actions"><button className="primary" disabled={busy} onClick={()=>void run()}>{busy?'Solving…':'Run case study'}</button><button disabled={busy} onClick={()=>reset(active)}>Reset example</button></div>{error&&<p className="error" role="alert">{error}</p>}</section></div>
+ {summary&&result&&<section className="card case-result" aria-live="polite"><div className="section-heading"><div><div className="kicker">EXACT SOLVER RESULT</div><h2>{summary.title}</h2></div><strong>{summary.metric}</strong></div><p>{summary.detail}</p>
+ <div className={summary.route||summary.graph?'grid':''}>
+ {summary.route&&<div className="plot-surface"><RouteMap coordinates={result.input.cities} route={summary.route} names={item.labels}/></div>}
+ {summary.graph&&<div className="plot-surface"><GraphPlot graph={summary.graph} bits={summary.partition}/></div>}
+ {summary.rows.length>0&&<div className="table-wrap"><table><thead><tr>{summary.columns.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>{summary.rows.map(([a,b],i)=><tr key={i}><td>{a}</td><td>{b}</td></tr>)}</tbody></table></div>}</div>
+ <div className="actions"><button onClick={()=>csv([['Case',item.name],['Outcome',summary.metric],summary.columns,...summary.rows],`case-${item.id}.csv`)}>Export case result CSV</button></div></section>}</>
 }

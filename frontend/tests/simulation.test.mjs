@@ -40,3 +40,19 @@ test('comparison detects equal undirected graphs and weight differences',()=>{
  assert.ok(sameGraph(triangle,other))
  assert.equal(sameGraph(triangle,applyEdge(other,{u:0,v:1,weight:2},'0:1')),false)
 })
+
+const {scenarios,caseRequest,summarizeCase}=await import('../src/utils/caseStudies.ts')
+test('a reduced timetable cannot include slots outside the model',()=>{
+ const request=caseRequest(scenarios[0],1,[[0],[0,1],[1]],null)
+ assert.deepEqual(request.availability,[[0],[0],[]])
+ assert.equal(summarizeCase(scenarios[0],request,{feasible:false}).title,'No feasible timetable')
+})
+test('a closed route is rotated to start and end at the named depot',()=>{
+ const s=scenarios[1]
+ const result=summarizeCase(s,s.input,{tour:[2,3,0,1,2],distance:8})
+ assert.deepEqual(result.route,[0,1,2,3,0])
+ assert.equal(result.rows.at(-1)[1],'Depot')
+})
+test('advanced inputs preserve the case study problem type',()=>{
+ assert.throws(()=>caseRequest(scenarios[0],2,[],'{"problem":"allocation"}'),/problem type/)
+})

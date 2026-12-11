@@ -93,3 +93,20 @@ details[open] summary{margin-bottom:12px}
 @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}.sidebar{height:auto;position:static;overflow:visible;padding:10px 15px;gap:7px;min-height:0}.sidebar nav{display:flex;overflow:auto;gap:9px;padding-bottom:2px}.nav-group{display:flex;gap:4px;flex:none}.sidebar nav a{border-radius:7px;padding:6px 8px}.sidebar .section-label,.sidebar-foot{display:none}.brand{margin:0}.top{min-height:58px}}
 @media(max-width:600px){.dashboard-hero{grid-template-columns:1fr;padding:16px;gap:11px;margin-top:16px}.hero-copy{padding:8px}.dashboard-hero h1{font-size:46px}.hero-plot{min-height:160px}.hero-plot svg{max-height:155px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics>div{padding:12px}.breadcrumb>span{display:none}.top-actions{gap:5px}.workspace-search span,.workspace-search kbd{display:none}.badge{padding:6px;font-size:9px}.graph-workspace{grid-template-columns:1fr}.recent-run{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Case study workspace */
+.case-grid{margin-bottom:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.case-grid button[aria-pressed=true]{border-color:#58ad9b;background:#173032}
+.case-grid .case-category{align-self:center;color:#abc4cf;font:10px ui-monospace,monospace;text-align:right}
+.case-workspace h2{margin-top:7px}
+.case-json{padding:9px 0;border-top:1px solid var(--line);margin-top:14px}
+.case-json summary{font-size:12px}
+.availability{display:grid;gap:5px;margin:10px 0}.availability>p{margin:0 0 3px;font-size:12px}
+.availability fieldset{display:flex;gap:12px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:3px 10px}
+.availability legend{font-size:11px;color:#b2c9db;padding:0 4px}.availability .check{margin:6px 0;font-size:12px}
+.case-points{list-style:none;margin:9px 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.case-points li{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:7px;color:#c0d6e4}
+.case-result .section-heading>strong{color:#8ef0d5;text-align:right}.case-result .graph-svg{max-height:215px}
+.case-result .grid{align-items:start}
+@media(max-width:800px){.case-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:575px){.case-grid .nav-card{gap:7px}.case-grid .case-category{font-size:9px}.case-result .section-heading{align-items:flex-start;flex-direction:column}}

@@ -47,7 +47,7 @@ export default function App(){
  {page==='landscape'&&<Landscape graph={graph}/>}
  {page==='research'&&<Research key={graphKey} graph={graph}/>}
  {page==='history'&&<History runs={runs} remove={id=>R(runs.filter(r=>r.id!==id))}/>}
- {page==='applications'&&<Applications graph={graph} go={go}/>}
+ {page==='applications'&&<Applications graph={graph} setGraph={G} go={go}/>}
  {page==='hybrid'&&<HybridLoop graph={graph}/>}
  {page==='vqe'&&<VQELab/>}
  <footer>Quantum Query <span>·</span> Educational simulation. No claim of quantum advantage.</footer></main></div>
