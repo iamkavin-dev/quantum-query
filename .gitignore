@@ -7,3 +7,6 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+# Local experiment history
+*.sqlite3
+*.sqlite3-*

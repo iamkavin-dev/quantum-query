@@ -1,2 +1,7 @@
 fastapi
 uvicorn
+qiskit
+qiskit-aer==0.18.4
+numpy
+scipy
+networkx
