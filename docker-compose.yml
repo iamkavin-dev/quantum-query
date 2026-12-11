@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      QUANTUM_QUERY_DB: /data/experiments.sqlite3
+      OPENBLAS_NUM_THREADS: "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - experiments:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://127.0.0.1:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  experiments:

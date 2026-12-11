@@ -31,17 +31,17 @@ export default function App(){
  const go=(id:string)=>{window.location.hash=id;window.scrollTo(0,0)}
  const graphKey=JSON.stringify(graph)
  return <div className="layout"><aside className="sidebar"><a className="brand" href="#home"><span>◈</span><span>QUANTUM<br/><b>QUERY</b></span></a><div className="section-label">LAB WORKSPACE</div><nav aria-label="Lab pages">{pages.map(([id,name],i)=><a key={id} href={`#${id}`} aria-current={page===id?'page':undefined}><small>{String(i).padStart(2,'0')}</small>{name}</a>)}</nav><div className="sidebar-foot">SIMULATOR · NO HARDWARE</div></aside>
- <main id="main"><header className="top"><span>QUANTUM OPTIMIZATION STUDIO</span><span className="badge"><i/>{online?'API online · local simulation':'Browser simulation'}</span></header>
+ <main id="main"><header className="top"><span>QUANTUM OPTIMIZATION STUDIO</span><span className="badge"><i/>{online?'FastAPI connected':'Browser simulation'}</span></header>
  {page==='home'&&<Dashboard go={go}/>}
  {page==='playground'&&<Playground/>}
  {page==='graph'&&<GraphStudio graph={graph} onChange={G}/>}
  {page==='qaoa'&&<QAOALab key={graphKey} graph={graph} onSave={run=>R([run,...runs].slice(0,50))}/>}
  {page==='benchmark'&&<AlgorithmArena key={graphKey} graph={graph}/>}
- {page==='noise'&&<NoiseLab graph={graph}/>}
+ {page==='noise'&&<NoiseLab key={graphKey} graph={graph}/>}
  {page==='landscape'&&<Landscape graph={graph}/>}
  {page==='research'&&<Research key={graphKey} graph={graph}/>}
  {page==='history'&&<History runs={runs} remove={id=>R(runs.filter(r=>r.id!==id))}/>}
- {page==='applications'&&<Applications/>}
+ {page==='applications'&&<Applications graph={graph} go={go}/>}
  {page==='hybrid'&&<HybridLoop graph={graph}/>}
  {page==='vqe'&&<VQELab/>}
  <footer>QUANTUM QUERY <span>·</span> Educational simulation. No claim of quantum advantage.</footer></main></div>

@@ -2,7 +2,11 @@ import unittest
 
 from pydantic import ValidationError
 
-from engine import CircuitRun, Edge, Gate, Graph, GraphRequest, Run, classical, qaoa, random_graph, simulate
+from applications.maxcut import Edge, Graph, GraphRequest, random_graph, cost
+from quantum.circuits import CircuitRun, Gate, simulate
+from quantum.hamiltonian import maxcut_operator
+from quantum.qaoa import Run, qaoa
+from classical.optimizer import classical
 
 
 class EngineTests(unittest.TestCase):
@@ -27,6 +31,11 @@ class EngineTests(unittest.TestCase):
         rows = classical(g, 42)
         self.assertEqual(rows[0]["score"], 8)
         self.assertTrue(all(row["score"] <= 8 for row in rows))
+
+    def test_hamiltonian_matches_cut_for_every_basis_state(self):
+        g = Graph(nodes=3, edges=[Edge(u=0,v=2,weight=2),Edge(u=1,v=2,weight=3)])
+        self.assertEqual(maxcut_operator(g).to_matrix().diagonal().real.tolist(),
+                         [cost(g,i) for i in range(8)])
 
     def test_qaoa_single_edge(self):
         g = Graph(nodes=2, edges=[Edge(u=0,v=1)])

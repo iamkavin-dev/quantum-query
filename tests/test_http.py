@@ -28,7 +28,7 @@ class HttpApiTests(unittest.TestCase):
         cls.addClassCleanup(log.close)
         process = subprocess.Popen(
             [sys.executable,"-m","uvicorn","main:app","--host","127.0.0.1","--port",str(port)],
-            cwd=Path(__file__).resolve().parents[1],
+            cwd=Path(__file__).resolve().parents[1] / 'backend',
             env={**os.environ,"QUANTUM_QUERY_DB":str(Path(work.name)/"experiments.sqlite3")},
             stdout=log,stderr=subprocess.STDOUT)
         def stop():
@@ -101,6 +101,10 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(exported["input"]["graph"],EDGE)
         self.assertIn("attachment",headers["Content-Disposition"])
+        status,exported,headers=self.call(f"/experiments/{entry}/export?format=csv")
+        self.assertEqual(status,200)
+        self.assertIn(b"algorithm,score,bitstring,runtime_ms",exported)
+        self.assertIn(b"QAOA",exported)
         self.assertEqual(self.call(f"/experiments/{entry}",method="DELETE")[0],204)
         self.assertEqual(self.call(f"/experiments/{entry}")[0],404)
 
@@ -120,6 +124,17 @@ class HttpApiTests(unittest.TestCase):
         status,vqe,_=self.call("/quantum/vqe",{})
         self.assertEqual(status,200)
         self.assertLess(vqe["absolute_error"],1e-8)
+
+    def test_timetable_uses_availability_and_conflicts(self):
+        status,result,_=self.call("/solve/application",{"problem":"scheduling","slots":2,
+             "availability":[[0],[0,1],[1]],"conflicts":[[0,1]]})
+        self.assertEqual(status,200)
+        self.assertEqual(result["slots_by_task"],[0,1,1])
+        status,result,_=self.call("/solve/application",{"problem":"scheduling","slots":1,
+             "availability":[[0],[0]],"conflicts":[[0,1]]})
+        self.assertEqual(status,200)
+        self.assertFalse(result["feasible"])
+        self.assertIsNone(result["slots_by_task"])
 
     def test_advanced_applications(self):
         inputs=[

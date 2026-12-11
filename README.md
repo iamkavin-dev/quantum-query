@@ -1,6 +1,6 @@
 # Quantum Query
 
-Interactive quantum optimization laboratory for the Quantum Learn-a-thon. The React + TypeScript dashboard runs a browser-based quantum simulation demo. The FastAPI foundation is optional for this demo.
+Interactive quantum optimization laboratory for the Quantum Learn-a-thon. The React + TypeScript dashboard runs a browser-based quantum simulation demo. FastAPI powers Aer runs, benchmarking, and optional SQLite history. Browser simulation is available when FastAPI is offline. See the [backend API and methodology](docs/backend.md).
 
 ## Run locally
 
@@ -27,7 +27,7 @@ test -f .env || cp .env.example .env
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open [the dashboard](http://127.0.0.1:5173/) and look for **Browser simulation**. If FastAPI is running and its health check passes, the badge says **API online · local simulation**. The frontend reads its optional API base URL from `frontend/.env`; restart Vite if you change it.
+Open [the dashboard](http://127.0.0.1:5173/) and look for **Browser simulation**. If FastAPI is running and its health check passes, the badge says **FastAPI connected**. The frontend reads its optional API base URL from `frontend/.env`; restart Vite if you change it.
 
 ## Verify a change
 
@@ -42,10 +42,25 @@ Local environments, installed dependencies, and generated build output are ignor
 
 ## Frontend-only demo
 
-Start just the frontend server above. The lab runs in the browser, including seeded graph generation, exact and heuristic classical comparisons, ideal QAOA, readout-error analysis, energy landscapes, a depth sweep, and a one-qubit VQE example. Graphs and opted-in run history are stored in your current browser, not synced to GitHub or the API. Import and export are available in the lab. Application examples beyond Max-Cut are labeled as concepts, not implemented solvers.
+Start just the frontend server above. The lab runs in the browser, including seeded graph generation, exact and heuristic classical comparisons, ideal QAOA, readout-error analysis, energy landscapes, a depth sweep, and a one-qubit VQE example. Graphs and browser saves live in the current browser. On a connected backend, the QAOA screen can optionally save to local SQLite. Import and export are available in the lab. Other application demos use the backend and require it to be running.
 
 ```sh
 npm --prefix frontend test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
+
+
+## Project layout, notebook, and Docker
+
+- [Folder map](docs/structure.md) follows the architecture diagram.
+- [Max-Cut experiment notebook](notebooks/maxcut_experiment.ipynb) compares exact and Aer results. Start the backend before running its cells in a Python 3 Jupyter kernel.
+- Backend tests: from the repository root, run `(cd backend && .venv/bin/python -m unittest discover -s ../tests -v)`.
+
+With Docker and Compose available, stop any existing local servers on ports 5173 and 8000, or use the manual setup above. From the repository root run:
+
+```sh
+docker compose up --build
+```
+
+Open the same local frontend and API docs URLs above. Compose starts the frontend and backend, and uses a named volume for SQLite. It intentionally binds both ports to loopback for local development, not public hosting.
