@@ -1,12 +1,15 @@
-import {useRef,useState} from 'react'
+import {lazy,Suspense,useRef,useState} from 'react'
 import {GraphPlot} from '../components/Visuals'
 import {download,generate,triangle,validateGraph} from '../utils/simulation'
 import {applyEdge,cycle,edgeKey,weightedSquare} from '../utils/workspace'
 import type {Edge,Graph} from '../types/lab'
 
+const Graph3D=lazy(()=>import('./OptimizationViews').then(m=>({default:m.Graph3D})))
+
 export default function GraphStudio({graph,onChange}:{graph:Graph;onChange:(g:Graph)=>void}) {
  const [u,U]=useState('0'),[v,V]=useState('1'),[w,W]=useState('1'),[n,N]=useState(graph.nodes),[density,D]=useState(.6),[seed,S]=useState(42),[weighted,T]=useState(false)
  const [error,E]=useState(''),[message,M]=useState(''),[selected,Select]=useState<string|null>(null),[undo,Undo]=useState<Graph[]>([])
+ const [threeD,setThreeD]=useState(false)
  const editor=useRef<HTMLFormElement>(null)
  function change(next:Graph,notice:string){Undo([...undo.slice(-19),graph]);onChange(next);E('');M(notice)}
  function reset(next:Graph,notice:string){change(next,notice);N(next.nodes);Select(null);U('0');V('1');W('1')}
@@ -15,7 +18,7 @@ export default function GraphStudio({graph,onChange}:{graph:Graph;onChange:(g:Gr
  function generateGraph(empty:boolean){if(!Number.isInteger(n)||n<2||n>10){E('Use a whole number of nodes from 2 to 10.');return}reset(empty?{nodes:n,edges:[]}:generate(n,density,weighted,seed),empty?'Empty graph created.':'Seeded graph generated.')}
  return <><section className="title"><div className="kicker">WORKSPACE / GRAPH DESIGN</div><h1>Graph Studio</h1><p>Start with a preset or edit every node connection before running a solver.</p></section>
  <div className="grid graph-workspace"><section className="card"><div className="section-heading"><div><div className="kicker">LIVE PREVIEW</div><h2>Active graph</h2></div><button onClick={revert} disabled={!undo.length}>Undo change</button></div>
- <div className="plot-surface"><GraphPlot graph={graph}/></div><p>{graph.nodes} nodes · {graph.edges.length} edges · {2**graph.nodes} assignments</p>
+ <div className="actions"><button type="button" aria-pressed={!threeD} onClick={()=>setThreeD(false)}>2D preview</button><button type="button" aria-pressed={threeD} onClick={()=>setThreeD(true)}>3D preview</button></div><div className="plot-surface">{threeD?<Suspense fallback={<p>Loading 3D preview…</p>}><Graph3D graph={graph}/></Suspense>:<GraphPlot graph={graph}/>}</div><p>{graph.nodes} nodes · {graph.edges.length} edges · {2**graph.nodes} assignments</p>
  <div className="actions"><button onClick={()=>download(JSON.stringify(graph,null,2),'graph.json')}>Export JSON</button><label className="button import-label" tabIndex={-1}>Import JSON<input className="visually-hidden" type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(file.size>100000)throw Error();const data:unknown=JSON.parse(await file.text());if(!validateGraph(data))throw Error();reset(data,'Graph imported.')}catch{E('Invalid graph. Use 2–10 nodes, unique edges, and valid weights.')}}}/></label></div></section>
  <section className="card"><div className="kicker">BUILD OPTIONS</div><h2>Graph controls</h2><div className="actions"><button onClick={()=>reset(triangle,'Triangle loaded.')}>Triangle</button><button onClick={()=>reset(cycle,'Four-node cycle loaded.')}>Cycle</button><button onClick={()=>reset(weightedSquare,'Weighted square loaded.')}>Weighted square</button></div>
  <div className="fields"><label>Nodes<input type="number" min="2" max="10" value={n} onChange={e=>N(+e.target.value)}/></label><label>Seed<input type="number" value={seed} onChange={e=>S(+e.target.value)}/></label></div><label>Density: {Math.round(density*100)}%<input type="range" min="0" max="1" step=".05" value={density} onChange={e=>D(+e.target.value)}/></label>

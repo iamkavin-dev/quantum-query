@@ -1,0 +1,8 @@
+.ql-sphere{text-align:center;border:1px solid #304552;border-radius:12px;padding:.75rem;margin:.75rem 0}
+.ql-sphere svg{display:block;width:min(100%,220px);margin:auto}
+.ql-sphere p{font-variant-numeric:tabular-nums}
+.ql-vector{transition:all 260ms ease-out}
+.ql-circuit caption{text-align:left;padding:.75rem 0;color:#a5b8cc}
+.ql-circuit td,.ql-circuit th{min-width:3rem;text-align:center}
+.ql-circuit span{display:inline-block;border:1px solid #6599b9;background:#244968;padding:.2rem .45rem;border-radius:5px}
+@media(prefers-reduced-motion:reduce){.ql-vector{transition:none}}

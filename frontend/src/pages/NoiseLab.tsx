@@ -1,9 +1,10 @@
-import {useMemo,useState} from 'react'
+import {lazy,Suspense,useMemo,useState} from 'react'
 import {Bars} from '../components/Visuals'
 import {qaoa,readoutNoise} from '../utils/simulation'
 import {api,apiConfigured,errorText} from '../services/api'
 import type {Solve} from '../services/api'
 import type {Graph} from '../types/lab'
+const RelaxationDemo=lazy(()=>import('./RelaxationDemo').then(m=>({default:m.RelaxationDemo})))
 export default function NoiseLab({graph}:{graph:Graph}) {
   const [rate,R]=useState(.08)
   const [aer,A]=useState<Solve|null>(null),[busy,B]=useState(false),[error,E]=useState('')
@@ -20,5 +21,5 @@ export default function NoiseLab({graph}:{graph:Graph}) {
   <label>Noise model<select value={model} disabled={busy} onChange={e=>M(e.target.value as typeof model)}><option value="depolarizing">Depolarizing gates</option><option value="readout">Readout bit flips</option></select></label>
   <button className="primary" disabled={busy||rate>.2} onClick={()=>void runAer()}>{busy?'Running…':'Run with Qiskit Aer'}</button>
   {error&&<p role="alert" className="error">{error}</p>}
-  {aer&&<dl className="stats"><div><dt>Aer ideal mean</dt><dd>{aer.ideal.mean?.toFixed(3)}</dd></div><div><dt>Aer noisy mean</dt><dd>{aer.noisy.mean?.toFixed(3)}</dd></div>{aer.mitigated&&<div><dt>Mitigated estimate</dt><dd>{aer.mitigated.mean.toFixed(3)}</dd></div>}</dl>}</section>}</>
+  {aer&&<dl className="stats"><div><dt>Aer ideal mean</dt><dd>{aer.ideal.mean?.toFixed(3)}</dd></div><div><dt>Aer noisy mean</dt><dd>{aer.noisy.mean?.toFixed(3)}</dd></div>{aer.mitigated&&<div><dt>Mitigated estimate</dt><dd>{aer.mitigated.mean.toFixed(3)}</dd></div>}</dl>}</section>}<Suspense fallback={<p>Loading relaxation experiment…</p>}><RelaxationDemo/></Suspense></>
 }

@@ -1,0 +1,39 @@
+export type Lab = {
+  id: number; name: string; route: string; group: string; color: string; instrument: string; description: string; engine: 'Browser' | 'Hybrid' | 'FastAPI'; x: number; z: number
+}
+const source = [
+  ['Qubit Lab','qubit','Foundations','#68d7e9','State preparation station','Prepare pure qubit states, inspect amplitudes and measure probabilities.','Browser'],
+  ['Gate Lab','gates','Foundations','#8eaeef','Gate control console','Compare single-qubit gate matrices and before-and-after states.','Browser'],
+  ['Entanglement Lab','entanglement','Foundations','#78e1bf','Twin photon benches','Generate Bell states and explore measurement correlations.','Browser'],
+  ['Circuit Lab','circuits','Foundations','#68d7e9','Circuit fabrication bench','Build and execute a circuit using exact statevector simulation.','Browser'],
+  ['Graph Studio','graph','Optimization','#8eaeef','Network topology table','Edit weighted graphs, inspect connectivity and generate Max-Cut problems.','Browser'],
+  ['Classical Lab','classical','Optimization','#78e1bf','Classical compute cluster','Run exact and heuristic solvers on the active graph.','Browser'],
+  ['QAOA Lab','qaoa','Quantum algorithms','#68d7e9','Superconducting quantum processor','Explore variational parameters, circuit execution and Max-Cut solutions.','Hybrid'],
+  ['VQE Lab','vqe','Quantum algorithms','#8eaeef','Spectroscopy reactor','Minimize the energy of an illustrative one-qubit Hamiltonian.','Browser'],
+  ['Noise Lab','noise','Quantum algorithms','#78e1bf','Shielded noise chamber','Compare noisy and ideal quantum experiments.','Hybrid'],
+  ['Hybrid Loop','hybrid','Research','#68d7e9','Feedback control ring','Observe classical parameter updates and quantum feedback.','Browser'],
+  ['Algorithm Arena','benchmark','Research','#8eaeef','Benchmark wall','Compare classical and quantum simulation results and runtime.','Hybrid'],
+  ['Applications Lab','applications','Research','#78e1bf','Applied optimization table','Explore logistics, scheduling, finance and other practical cases.','FastAPI'],
+] as const
+export const ROOM_W=8.3, ROOM_D=7.2, ROOM_H=2.85, DOOR_W=2.25
+export const FLOOR_W=31, FLOOR_D=49, FLOOR_Z=2
+export const labs:Lab[]=source.map(([name,route,group,color,instrument,description,engine],i)=>({id:i+1,name,route,group,color,instrument,description,engine,x:((i%3)-1)*10,z:Math.floor(i/3)*9.5-15}))
+export type Barrier={x:number;z:number;width:number;depth:number;door?:number}
+export const roomWalls:Barrier[]=labs.flatMap(r=>[
+  {x:r.x-ROOM_W/2,z:r.z,width:.15,depth:ROOM_D},
+  {x:r.x+ROOM_W/2,z:r.z,width:.15,depth:ROOM_D},
+  {x:r.x,z:r.z-ROOM_D/2,width:ROOM_W,depth:.15},
+  {x:r.x-(ROOM_W+DOOR_W)/4,z:r.z+ROOM_D/2,width:(ROOM_W-DOOR_W)/2,depth:.15},
+  {x:r.x+(ROOM_W+DOOR_W)/4,z:r.z+ROOM_D/2,width:(ROOM_W-DOOR_W)/2,depth:.15},
+  {x:r.x,z:r.z+ROOM_D/2,width:DOOR_W,depth:.15,door:r.id},
+])
+export const roomAt=(x:number,z:number)=>labs.find(r=>Math.abs(x-r.x)<ROOM_W/2&&Math.abs(z-r.z)<ROOM_D/2)
+export const nearestDoor=(x:number,z:number)=>labs.find(r=>Math.hypot(x-r.x,z-(r.z+ROOM_D/2))<1.8)
+export function walkable(x:number,z:number,doors:ReadonlySet<number>,radius=.23){
+  if(Math.abs(x)>FLOOR_W/2-radius||Math.abs(z-FLOOR_Z)>FLOOR_D/2-radius)return false
+  return !roomWalls.some(w=>(w.door===undefined||!doors.has(w.door))&&Math.abs(x-w.x)<w.width/2+radius&&Math.abs(z-w.z)<w.depth/2+radius)
+}
+export function moveWithCollision(x:number,z:number,dx:number,dz:number,doors:ReadonlySet<number>){
+  const nextX=walkable(x+dx,z,doors)?x+dx:x
+  return {x:nextX,z:walkable(nextX,z+dz,doors)?z+dz:z}
+}
