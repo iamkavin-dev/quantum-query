@@ -24,7 +24,7 @@ export async function api<T>(path:string, body?:unknown, method?:string, signal?
 export async function checkBackend(signal:AbortSignal){
   return (await api<{status:string}>('/health',undefined,undefined,signal)).status==='ok'
 }
-type SolveRow={algorithm?:string;score:number;bitstring:string;ms:number;counts?:Record<string,number>;mean?:number;optimal_sample_rate?:number}
+type SolveRow={algorithm?:string;score:number;bitstring:string;ms:number;counts?:Record<string,number>;mean?:number;optimal_sample_rate?:number;shared_score_table_ms?:number}
 export type Solve={id?:number;ideal:SolveRow;noisy:SolveRow;classical:SolveRow[];expected:number;params:number[];history:number[];circuit:string;engine:string;optimizer_converged:boolean;noise_model:string;mitigated:{mean:number}|null;optimal:number}
 export type ServerInput={graph:Graph;depth:number;shots:number;seed:number;noise:number;noise_model?:'readout'|'depolarizing'}
 export type ServerEntry={id:number;created:string;nodes:number;depth:number}

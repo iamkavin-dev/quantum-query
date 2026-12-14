@@ -29,8 +29,9 @@ export function validateGraph(g: unknown): g is Graph {
 export function allCosts(g: Graph) {
   return Array.from({length: 1 << g.nodes}, (_, bit) => g.edges.reduce((n,e) => n + ((((bit >> e.u) ^ (bit >> e.v)) & 1) ? e.weight : 0), 0))
 }
-export function classical(g: Graph, seed: number, trace?: (name: string, score: number) => void): Row[] {
-  const c = allCosts(g), rand = rng(seed)
+export function classical(g: Graph, seed: number, trace?: (name: string, score: number) => void, onPreparation?: (ms: number)=>void): Row[] {
+  const prepStart=performance.now(),c=allCosts(g);onPreparation?.(performance.now()-prepStart)
+  const rand=rng(seed)
   const run = (name: string, solve: () => number) => {
     const t = performance.now(), bits = solve()
     return { name, bits, score: c[bits], ms: performance.now() - t }
