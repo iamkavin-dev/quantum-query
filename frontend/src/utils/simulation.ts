@@ -29,21 +29,25 @@ export function validateGraph(g: unknown): g is Graph {
 export function allCosts(g: Graph) {
   return Array.from({length: 1 << g.nodes}, (_, bit) => g.edges.reduce((n,e) => n + ((((bit >> e.u) ^ (bit >> e.v)) & 1) ? e.weight : 0), 0))
 }
-export function classical(g: Graph, seed: number): Row[] {
+export function classical(g: Graph, seed: number, trace?: (name: string, score: number) => void): Row[] {
   const c = allCosts(g), rand = rng(seed)
   const run = (name: string, solve: () => number) => {
     const t = performance.now(), bits = solve()
     return { name, bits, score: c[bits], ms: performance.now() - t }
   }
   return [
-    run('Exact enumeration', () => c.reduce((best,v,i)=>v>c[best]?i:best,0)),
+    run('Exact enumeration', () => c.reduce((best,v,i)=>{
+      const next=v>c[best]?i:best; trace?.('Exact enumeration',c[next]); return next
+    },0)),
     run('Greedy', () => {
       let b = 0
+      trace?.('Greedy',c[b])
       for (;;) {
         let k = b
         for (let i = 0; i < g.nodes; i++) if (c[b ^ (1<<i)] > c[k]) k = b ^ (1<<i)
         if (k === b) return b
         b = k
+        trace?.('Greedy',c[b])
       }
     }),
     run('Annealing', () => {
@@ -53,12 +57,13 @@ export function classical(g: Graph, seed: number): Row[] {
         const k=b^(1<<Math.floor(rand()*g.nodes)), delta=c[k]-c[b]
         if(delta>=0 || rand()<Math.exp(delta/(t*.98**i))) b=k
         if(c[b]>c[best]) best=b
+        trace?.('Annealing',c[best])
       }
       return best
     }),
     run('Random sampling', () => {
       let best=0
-      for(let i=0;i<64;i++){const k=Math.floor(rand()*c.length);if(c[k]>c[best])best=k}
+      for(let i=0;i<64;i++){const k=Math.floor(rand()*c.length);if(c[k]>c[best])best=k;trace?.('Random sampling',c[best])}
       return best
     }),
   ]

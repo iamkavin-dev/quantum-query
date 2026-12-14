@@ -1,8 +1,28 @@
-import {useState} from 'react'
+import {useMemo,useState} from 'react'
 import {Bars,GraphPlot,Trace} from '../components/Visuals'
-import {bitsLabel,qaoa} from '../utils/simulation'
+import {allCosts,bitsLabel,probabilities,qaoa} from '../utils/simulation'
 import {api,apiConfigured,ApiUnavailable,errorText,solve,toRun} from '../services/api'
 import type {Graph,Run,Saved} from '../types/lab'
+function ParameterExplorer({graph}:{graph:Graph}) {
+  const [gamma,G]=useState(.6),[beta,B]=useState(.35)
+  const costs=useMemo(()=>allCosts(graph),[graph])
+  const outcomes=useMemo(()=>{
+    const p=probabilities(graph,[gamma,beta],costs)
+    return {mean:p.reduce((total,v,i)=>total+v*costs[i],0),
+      rows:Array.from(p,(value,i)=>({label:bitsLabel(i,graph.nodes),value}))
+        .sort((a,b)=>b.value-a.value).slice(0,8)}
+  },[graph,costs,gamma,beta])
+  return <section className="card"><div className="kicker">IDEAL BROWSER STATEVECTOR · DEPTH 1</div><h2>Gamma and beta explorer</h2><p>Adjust the two circuit angles to see how they redistribute probability among the cuts. These exact probabilities do not change the optimizer settings above.</p>
+    <div className="grid"><div>
+     <label>Gamma: {gamma.toFixed(2)} rad<input type="range" min="-3.14" max="3.14" step=".01" value={gamma} onChange={e=>G(+e.target.value)}/></label>
+     <label>Beta: {beta.toFixed(2)} rad<input type="range" min="-3.14" max="3.14" step=".01" value={beta} onChange={e=>B(+e.target.value)}/></label>
+     <dl className="stats"><div><dt>Expected cut</dt><dd>{outcomes.mean.toFixed(3)}</dd></div></dl>
+     <pre>{'H on all qubits → cost γ='+gamma.toFixed(2)+' → mixer β='+beta.toFixed(2)+' → measure'}</pre>
+     <a href="#landscape">Open the energy landscape</a>
+    </div><div><h3>Most probable outcomes</h3><Bars rows={outcomes.rows} percent/></div></div>
+  </section>
+}
+
 export default function QAOALab({graph,onSave}:{graph:Graph;onSave:(s:Saved)=>void}) {
   const [depth,D]=useState(1),[shots,S]=useState(512),[seed,B]=useState(42),[run,R]=useState<{result:Run,depth:number,shots:number}|null>(null),[saved,V]=useState(false)
   const [busy,Bu]=useState(false),[error,E]=useState(''),[persist,P]=useState(false)
@@ -24,5 +44,5 @@ export default function QAOALab({graph,onSave}:{graph:Graph;onSave:(s:Saved)=>vo
   {error&&<p role="alert" className="error">{error}</p>}{run&&<p role="status">Engine: {run.result.engine??'Browser statevector'}</p>}
   {run&&<dl className="stats"><div><dt>Best sampled cut</dt><dd>{run.result.best.toFixed(2)}</dd></div><div><dt>Expected cut</dt><dd>{run.result.expected.toFixed(3)}</dd></div><div><dt>Optimal outcome {run.result.engine?'sample rate':'probability'}</dt><dd>{(100*run.result.chance).toFixed(1)}%</dd></div></dl>}</section>
   <section className="card"><h2>{run?'Best sampled partition':'Current graph'}</h2><GraphPlot graph={graph} bits={run?.result.bits}/>{run&&<p>Bitstring <code>{bitsLabel(run.result.bits,graph.nodes)}</code> · rightmost bit is node 0.</p>}</section></div>
-  {run&&<div className="grid"><section className="card"><h2>Most sampled outcomes</h2><p>Up to 12 outcomes of {run.shots} total shots.</p><Bars rows={run.result.counts}/></section><section className="card"><h2>Optimizer trace</h2><Trace values={run.result.history}/><p>Best expected cut so far, plotted by evaluation.</p><pre>{run.result.circuit??('H on all qubits → '+Array.from({length:run.depth},(_,i)=>`cost γ=${run.result.params[2*i].toFixed(3)}, mixer β=${run.result.params[2*i+1].toFixed(3)}`).join('\n→ ')+'\n→ measure')}</pre></section></div>}</>
+  {run&&<div className="grid"><section className="card"><h2>Most sampled outcomes</h2><p>Up to 12 outcomes of {run.shots} total shots.</p><Bars rows={run.result.counts}/></section><section className="card"><h2>Optimizer trace</h2><Trace values={run.result.history}/><p>Best expected cut so far, plotted by evaluation.</p><pre>{run.result.circuit??('H on all qubits → '+Array.from({length:run.depth},(_,i)=>`cost γ=${run.result.params[2*i].toFixed(3)}, mixer β=${run.result.params[2*i+1].toFixed(3)}`).join('\n→ ')+'\n→ measure')}</pre></section></div>}<ParameterExplorer graph={graph}/></>
 }

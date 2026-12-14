@@ -1,6 +1,20 @@
 # Quantum Query
 
-Interactive quantum optimization laboratory for the Quantum Learn-a-thon. The React + TypeScript dashboard runs a browser-based quantum simulation demo. FastAPI powers Aer runs, benchmarking, and optional SQLite history. Browser simulation is available when FastAPI is offline. See the [backend API and methodology](docs/backend.md).
+Interactive quantum optimization laboratory and virtual research facility for educational practice. The React + TypeScript dashboard runs a browser-based quantum simulation demo. FastAPI powers Aer runs, benchmarking, and optional SQLite history. Browser simulation is available when FastAPI is offline. See the [backend API and methodology](docs/backend.md).
+
+## 3D research facility (feature branch)
+
+Open [the research facility](http://127.0.0.1:5173/#facility) from the dashboard.
+
+- **Overview:** orbit, zoom, pan, reset camera, select any room or find a lab by name.
+- **Inspect room:** zoom smoothly into its procedural interior; click the central scientific equipment or **Launch experiment** to open the actual experiment.
+- **Walkthrough:** from the lobby or selected room's entrance, use W/A/S/D, drag to look (optional mouse capture), E near a door to open/close it and Esc to return to overview. Walls and doors constrain movement.
+- **Floor plan:** accessible 3 × 4 map with the same room order as the 3D building, plus reception.
+- Graphics quality and fullscreen controls; live measured FPS. Low quality disables shadows; balanced and high use capped device pixel ratios. No external models, textures or paid rendering services.
+
+The twelve rooms cover qubits, gates, entanglement, circuits, graph editing, classical optimization, QAOA, VQE, noise, hybrid loop, algorithm benchmarking and applications. Foundations use exact complex statevector mathematics, with explicitly simulated measurements. Existing FastAPI integrations are retained. The equipment is a procedural visualization, not physical hardware. The optional quantum teleportation experiment is not included. Backend-only application cases require a running FastAPI server.
+
+See [the development checklist](docs/facility.md) for implementation details, room routing, limitations and verification steps.
 
 ## Run locally
 

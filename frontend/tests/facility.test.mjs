@@ -1,0 +1,22 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {labs, ROOM_D, ROOM_W, walkable, roomAt, nearestDoor, moveWithCollision} from '../src/utils/facility.ts'
+test('facility has the specified unique 3 x 4 floor plan and distinct routes',()=>{
+ assert.equal(labs.length,12)
+ assert.equal(new Set(labs.map(l=>l.route)).size,12)
+ assert.equal(new Set(labs.map(l=>l.x)).size,3)
+ assert.equal(new Set(labs.map(l=>l.z)).size,4)
+ assert.equal(labs[0].name,'Qubit Lab')
+ assert.equal(labs.at(-1).name,'Applications Lab')
+})
+test('door interaction and wall collision',()=>{
+ const r=labs[0], front=r.z+ROOM_D/2
+ assert.equal(roomAt(r.x,r.z)?.id,r.id)
+ assert.equal(nearestDoor(r.x,front+.6)?.id,r.id)
+ assert.equal(walkable(r.x,front,new Set()),false)
+ assert.equal(walkable(r.x,front,new Set([r.id])),true)
+ assert.equal(walkable(r.x+ROOM_W/2,r.z,new Set([r.id])),false)
+ assert.equal(walkable(30,0,new Set()),false)
+ const blocked=moveWithCollision(r.x,front+.4,0,-.2,new Set())
+ assert.equal(blocked.z,front+.4)
+})
