@@ -1,0 +1,5 @@
+.noise-hist{display:grid;gap:.35rem;max-height:560px;overflow:auto}
+.noise-row{display:grid;grid-template-columns:minmax(4rem,.4fr) repeat(2,minmax(5rem,1fr));gap:.5rem;align-items:center}
+.noise-row span{position:relative;isolation:isolate;padding:.3rem .45rem;border-radius:.25rem;background:#182b35;overflow:hidden;font-variant-numeric:tabular-nums}
+.noise-row i{position:absolute;z-index:-1;inset:0 auto 0 0;background:#226261}
+.noise-row span:last-child i{background:#71543f}

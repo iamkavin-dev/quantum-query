@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {csv,qaoa} from '../utils/simulation'
-import {api,ApiUnavailable,errorText} from '../services/api'
+import {api,apiConfigured,ApiUnavailable,errorText} from '../services/api'
 import type {Graph} from '../types/lab'
 export default function Research({graph}:{graph:Graph}) {
   const [rows,R]=useState<(string|number)[][]>([]),[source,S]=useState(''),[error,E]=useState(''),[busy,B]=useState(false)
@@ -10,7 +10,7 @@ export default function Research({graph}:{graph:Graph}) {
       const data=await api<{depth:number;expected:number;best:number;optimal_sample_rate:number}[]>('/benchmark/sweep',{graph,shots:512,seed:42,noise:0})
       R(data.map(run=>[run.depth,run.expected.toFixed(4),run.best.toFixed(2),(100*run.optimal_sample_rate).toFixed(1)]));S('Qiskit Aer (measured sample rate)')
     }catch(err){
-      if(err instanceof ApiUnavailable){R([1,2,3].map(depth=>{const r=qaoa(graph,depth,512,42);return [depth,r.expected.toFixed(4),r.best.toFixed(2),(100*r.chance).toFixed(1)]}));S('Browser statevector (exact probability)')}
+      if(err instanceof ApiUnavailable&&!apiConfigured){R([1,2,3].map(depth=>{const r=qaoa(graph,depth,512,42);return [depth,r.expected.toFixed(4),r.best.toFixed(2),(100*r.chance).toFixed(1)]}));S('Browser statevector (exact probability)')}
       else E(errorText(err))
     }finally{B(false)}
   }

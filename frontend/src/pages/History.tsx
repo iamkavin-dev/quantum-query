@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {api,ApiUnavailable,errorText,savedRun} from '../services/api'
+import {api,ApiUnavailable,errorText,savedRun,publicDemo} from '../services/api'
 import type {ServerEntry,SavedResponse} from '../services/api'
 import {csv,download} from '../utils/simulation'
 import {sameGraph} from '../utils/workspace'
@@ -19,9 +19,9 @@ const comparisonRows=(a:Saved,b:Saved)=>[
 ]
 
 export default function History({runs,remove}:{runs:Saved[];remove:(id:string)=>void}) {
- const [server,S]=useState<ServerEntry[]>([]),[error,E]=useState(''),[serverStatus,SS]=useState('Loading backend history…')
+ const [server,S]=useState<ServerEntry[]>([]),[error,E]=useState(''),[serverStatus,SS]=useState(publicDemo?'Public demo: experiments are saved privately in this browser only.':'Loading backend history…')
  const [left,L]=useState(''),[right,R]=useState(''),[pair,Pair]=useState<[Saved,Saved]|null>(null),[busy,B]=useState(false)
- useEffect(()=>{const c=new AbortController();void api<ServerEntry[]>('/experiments',undefined,undefined,c.signal).then(entries=>{S(entries);SS('')}).catch(err=>{
+ useEffect(()=>{if(publicDemo)return;const c=new AbortController();void api<ServerEntry[]>('/experiments',undefined,undefined,c.signal).then(entries=>{S(entries);SS('')}).catch(err=>{
    if(c.signal.aborted)return
    if(err instanceof ApiUnavailable)SS('Backend unavailable. Browser experiments still work.')
    else {SS('Unable to load backend history.');E(errorText(err))}
@@ -42,7 +42,7 @@ export default function History({runs,remove}:{runs:Saved[];remove:(id:string)=>
  const comparable=pair&&sameGraph(pair[0].graph,pair[1].graph)
  return <><section className="title"><div className="kicker">WORKSPACE / RESULTS</div><h1>Experiment History</h1><p>Compare saved browser and backend runs without mixing up the graph or the measurement method.</p></section>
  <section className="card compare-panel"><div className="section-heading"><div><div className="kicker">SIDE BY SIDE</div><h2>Compare experiments</h2></div></div>
- {choices.length<2?<p>Save at least two QAOA runs to unlock comparison. You can save runs in this browser or to the backend.</p>:<form onSubmit={e=>{e.preventDefault();void compare()}}><div className="fields"><label>Run A<select disabled={busy} value={left} onChange={e=>{L(e.target.value);Pair(null)}}><option value="">Choose a run</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><label>Run B<select disabled={busy} value={right} onChange={e=>{R(e.target.value);Pair(null)}}><option value="">Choose a run</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label></div><button className="primary" disabled={busy||!left||!right||left===right}>{busy?'Loading runs…':'Compare runs'}</button></form>}
+ {choices.length<2?<p>Save at least two QAOA runs to unlock comparison. {publicDemo?'Save runs in this browser.':'You can save runs in this browser or to the backend.'}</p>:<form onSubmit={e=>{e.preventDefault();void compare()}}><div className="fields"><label>Run A<select disabled={busy} value={left} onChange={e=>{L(e.target.value);Pair(null)}}><option value="">Choose a run</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><label>Run B<select disabled={busy} value={right} onChange={e=>{R(e.target.value);Pair(null)}}><option value="">Choose a run</option>{choices.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label></div><button className="primary" disabled={busy||!left||!right||left===right}>{busy?'Loading runs…':'Compare runs'}</button></form>}
  {error&&<p className="error" role="alert">{error}</p>}
  {pair&&<div className="compare-result" aria-live="polite"><p className={comparable?'status-note':'comparison-warning'}>{comparable?'Same graph and edge weights. Scores can be compared directly.':'Different graphs or edge weights. Do not rank the raw scores against each other.'}</p>
  <div className="grid"><div className="plot-surface"><strong>Run A partition</strong><GraphPlot graph={pair[0].graph} bits={pair[0].result.bits}/></div><div className="plot-surface"><strong>Run B partition</strong><GraphPlot graph={pair[1].graph} bits={pair[1].result.bits}/></div></div>

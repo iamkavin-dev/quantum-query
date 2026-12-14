@@ -117,3 +117,6 @@ details[open] summary{margin-bottom:12px}
 .finance-section button{display:flex;align-items:center;gap:8px;text-align:left;flex-shrink:0}
 .finance-section button[aria-pressed=true]{border-color:#58ad9b;background:#173032}
 @media(max-width:575px){.finance-section{align-items:flex-start;flex-direction:column}}
+
+/* Transitions work on direct links, back navigation and facility flights. */
+.qq-route-reveal{animation:qq-route-in .33s cubic-bezier(.2,.7,.3,1) both}.qq-route-loading{margin-top:22px;min-height:180px;display:grid;place-items:center;color:#9fc8cb}@keyframes qq-route-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}

@@ -1,5 +1,6 @@
 
 """FastAPI routes with stable URLs."""
+import os
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from applications.maxcut import Graph, GraphRequest, random_graph
@@ -9,12 +10,19 @@ from classical.optimizer import classical
 from database import repository
 from quantum.circuits import CircuitRun, simulate
 from quantum.qaoa import Run, qaoa
+from quantum.hybrid import HybridEvaluation, evaluate_hybrid
+from quantum.noise import NoiseStudyRequest, noise_study
 from quantum.vqe import VQERequest, vqe
 from research.benchmark import depth_sweep, recommend
 from research.landscape import LandscapeRequest, landscape
 from research.reports import json_report, csv_report
 
 router=APIRouter(prefix="/api")
+
+
+def require_private_history():
+    if os.getenv("QUANTUM_QUERY_PUBLIC_DEMO") == "1":
+        raise HTTPException(403, "Server history is disabled in the public demo; save in your browser instead.")
 
 
 @router.post("/quantum/circuit")
@@ -39,6 +47,8 @@ def solve_classical(request: Run):
 @router.post("/simulate/noise")
 @router.post("/benchmark")
 def solve_qaoa(request: Run, save: bool = False):
+    if save:
+        require_private_history()
     result = qaoa(request)
     if save:
         result["id"] = repository.save(request.graph.nodes,request.depth,
@@ -53,11 +63,13 @@ def sweep(request: Run, max_depth: int = Query(3, ge=1, le=3)):
 
 @router.get("/experiments")
 def list_experiments():
+    require_private_history()
     return repository.list_recent()
 
 
 @router.get("/experiments/{entry_id}")
 def get_experiment(entry_id: int):
+    require_private_history()
     payload=repository.get(entry_id)
     if payload is None:
         raise HTTPException(404,"Experiment not found.")
@@ -66,8 +78,19 @@ def get_experiment(entry_id: int):
 
 @router.delete("/experiments/{entry_id}",status_code=204)
 def delete_experiment(entry_id: int):
+    require_private_history()
     if not repository.delete(entry_id):
         raise HTTPException(404,"Experiment not found.")
+
+
+@router.post("/hybrid/evaluate")
+def hybrid_evaluate(request: HybridEvaluation):
+    return evaluate_hybrid(request)
+
+
+@router.post("/noise-study")
+def run_noise_study(request: NoiseStudyRequest):
+    return noise_study(request)
 
 
 @router.post("/landscape")
