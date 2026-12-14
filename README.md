@@ -78,3 +78,12 @@ docker compose up --build
 ```
 
 Open the same local frontend and API docs URLs above. Compose starts the frontend and backend, and uses a named volume for SQLite. It intentionally binds both ports to loopback for local development, not public hosting.
+
+### Public demo (Vercel)
+
+The root `vercel.json` deploys the React frontend and the FastAPI/Qiskit
+backend as two services at a single origin. Deploy this branch from the
+repository root with Vercel CLI. No local database, secrets, or experiment
+history are uploaded; public visitors can save experiments in their own
+browser. The public API entry point is `backend/public_app.py`.
+Free-plan availability and usage limits depend on the hosting account.

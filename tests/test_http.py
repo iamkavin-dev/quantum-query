@@ -16,6 +16,7 @@ RUN = {"graph":EDGE,"shots":256,"seed":42,"noise":.1,"noise_model":"readout"}
 
 
 class HttpApiTests(unittest.TestCase):
+    entrypoint = "main:app"
     @classmethod
     def setUpClass(cls):
         work = tempfile.TemporaryDirectory()
@@ -27,7 +28,7 @@ class HttpApiTests(unittest.TestCase):
         log = (Path(work.name)/"server.log").open("w+")
         cls.addClassCleanup(log.close)
         process = subprocess.Popen(
-            [sys.executable,"-m","uvicorn","main:app","--host","127.0.0.1","--port",str(port)],
+            [sys.executable,"-m","uvicorn",cls.entrypoint,"--host","127.0.0.1","--port",str(port)],
             cwd=Path(__file__).resolve().parents[1] / 'backend',
             env={**os.environ,"QUANTUM_QUERY_DB":str(Path(work.name)/"experiments.sqlite3")},
             stdout=log,stderr=subprocess.STDOUT)
@@ -217,3 +218,19 @@ class HttpApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublicHttpApiTests(HttpApiTests):
+    entrypoint = "public_app:app"
+
+    def test_experiment_lifecycle(self):
+        # All history operations must be unavailable; simulations still work.
+        for path in ("/experiments", "/experiments/1", "/experiments/1/export"):
+            self.assertEqual(self.call(path)[0], 403)
+        self.assertEqual(self.call("/experiments/1", method="DELETE")[0],403)
+        self.assertEqual(self.call("/solve/qaoa?save=true", RUN)[0],403)
+        status, result, _ = self.call("/solve/qaoa", RUN)
+        self.assertEqual(status,200)
+        self.assertEqual(result["engine"],"Qiskit Aer")
+        self.assertEqual(result["optimal"],1)
+        self.assertNotIn("id",result)

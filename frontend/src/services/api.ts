@@ -1,10 +1,11 @@
 import type { Graph, Row, Run, Saved } from '../types/lab'
 export const apiConfigured = Boolean(import.meta.env.VITE_API_URL)
+export const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === '1'
 const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/,'')
 
 export class ApiUnavailable extends Error {}
 export async function api<T>(path:string, body?:unknown, method?:string, signal?:AbortSignal):Promise<T> {
-  if(!base) throw new ApiUnavailable('No API URL configured')
+  if(!apiConfigured) throw new ApiUnavailable('No API URL configured')
   let response:Response
   try {
     response=await fetch(base+'/api'+path,{method:method??(body===undefined?'GET':'POST'),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(120000)]):AbortSignal.timeout(120000),
