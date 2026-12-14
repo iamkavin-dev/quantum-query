@@ -63,3 +63,12 @@ Verify direct lab clicks, cancellation, explicit inspect, floor plan, keyboard w
 ### Local verification (MacBook Air, Chrome, balanced/adaptive)
 
 In the tested overview, the unbatched intermediate scene reported 822 draw calls and 20,534 triangles; after batching it reported 404 draw calls and the same 20,534 triangles (about 51% fewer draws), with a last-active sample of 61 FPS. Another room-entry sample showed 50 FPS. These are individual active-frame observations, not a cross-device or sustained benchmark. Click-to-enter was exercised from the 3D scene to QAOA and the floor plan to Entanglement, and back navigation was checked. The Qiskit Aer comparison returned actual engine and preparation timings. The active browser graph had no edges, so its zero objective cannot demonstrate solver quality.
+
+
+### Live simulation validation
+
+- **Hybrid Loop:** runs a bounded depth-one classical search, evaluating each proposed gamma/beta pair with Qiskit exact statevector (explicit browser statevector option). Each candidate and best-so-far expectation appears in the trace. The evaluation budget is selectable; controls start, pause, resume, reset, or rerun. The latest evaluated point is retained for the same graph in the Energy Landscape.
+- **Energy Landscape:** `/api/landscape` evaluates a batched exact statevector grid (8–32 points per axis in the UI). The displayed quantity is the expected weighted Max-Cut; minimization energy is its negative. The projected rotatable surface and interpolated contour map show the grid maximum, not a guaranteed continuous optimum. The exact parameter probe and classical optimum are shown separately.
+- **Noise Lab:** `/api/noise-study` uses Qiskit Aer with native-gate depolarizing, amplitude damping, phase damping, or calibrated independent readout error; exact mixed-state and measurement-distribution fidelity are distinct. Seeded finite-shot counts are actual simulator measurement counts. Up to ten nodes are supported. Changing channel, rate, angles, or shots updates the experiment after a short debounce; stale responses are discarded.
+- The same active graph feeds all optimization rooms. Edgeless graphs legitimately have zero expected cut for every angle; the UI explains that case and offers a triangle preset. Constant nonzero traces use labeled axes and show actual measured values. Backend connection status is checked periodically; errors are shown instead of fabricated scores.
+- These are classical simulations of quantum circuits, not quantum-hardware jobs or evidence of quantum advantage.

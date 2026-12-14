@@ -12,8 +12,20 @@ export function GraphPlot({graph,bits}:{graph:Graph;bits?:number}) {
     {points.map(([x,y],k)=><g key={k}><circle cx={x} cy={y} r="18" fill={bits===undefined?'#283963':bits&(1<<k)?'#463280':'#114c47'} stroke={bits===undefined?'#8f9fff':bits&(1<<k)?'#bb9afe':'#78e0cb'} strokeWidth="2"/><text x={x} y={y+5} textAnchor="middle">{k}</text></g>)}
   </svg>
 }
-export function Trace({values}:{values:number[]}) {
-  const min=Math.min(...values), range=Math.max(1e-9,Math.max(...values)-min)
-  const points=values.map((v,i)=>`${24+350*i/Math.max(1,values.length-1)},${142-118*(v-min)/range}`).join(' ')
-  return <svg className="trace" viewBox="0 0 400 170" role="img" aria-label="Best expected score by optimizer evaluation"><path d="M24 22V142H375" fill="none" stroke="#586c82"/><polyline points={points} fill="none" stroke="#78e0cb" strokeWidth="3"/></svg>
+export function Trace({values,label="Recorded optimizer evaluations"}:{values:number[];label?:string}) {
+  if(values.length===0)return <p role="status">Run an experiment to record its first evaluation.</p>
+  if(!values.every(Number.isFinite))return <p role="alert" className="error">The experiment returned an invalid numerical trace.</p>
+  const min=Math.min(0,...values),max=Math.max(0,...values),upper=max===min?min+1:max,range=upper-min
+  const y=(v:number)=>142-118*(v-min)/range
+  const x=(i:number)=>58+319*i/Math.max(1,values.length-1)
+  const points=values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')
+  const tick=(n:number)=>Number(n.toPrecision(4)).toString()
+  return <svg className="trace" viewBox="0 0 415 180" role="img" aria-label={label+": "+tick(values[0])+" to "+tick(values.at(-1)!)}>
+    {[min,(min+upper)/2,upper].map((v,i)=><g key={i}><path d={`M58 ${y(v)}H377`} fill="none" stroke="#41566a" strokeDasharray={i===0?undefined:'3 4'}/><text x="51" y={y(v)+4} fill="#a5b9ce" textAnchor="end" fontSize="10">{tick(v)}</text></g>)}
+    <path d="M58 24V142H377" fill="none" stroke="#586c82"/>
+    {values.length>1&&<polyline points={points} fill="none" stroke="#78e0cb" strokeWidth="3"/>}
+    <circle cx={x(values.length-1)} cy={y(values.at(-1)!)} r="4" fill="#78e0cb"><title>{tick(values.at(-1)!)}</title></circle>
+    <text x="58" y="159" textAnchor="middle" fontSize="10" fill="#a5b9ce">1</text><text x="377" y="159" textAnchor="middle" fontSize="10" fill="#a5b9ce">{values.length}</text>
+    <text x="218" y="174" textAnchor="middle" fontSize="10" fill="#a5b9ce">Evaluation / point index</text>
+  </svg>
 }

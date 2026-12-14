@@ -9,6 +9,8 @@ from classical.optimizer import classical
 from database import repository
 from quantum.circuits import CircuitRun, simulate
 from quantum.qaoa import Run, qaoa
+from quantum.hybrid import HybridEvaluation, evaluate_hybrid
+from quantum.noise import NoiseStudyRequest, noise_study
 from quantum.vqe import VQERequest, vqe
 from research.benchmark import depth_sweep, recommend
 from research.landscape import LandscapeRequest, landscape
@@ -68,6 +70,16 @@ def get_experiment(entry_id: int):
 def delete_experiment(entry_id: int):
     if not repository.delete(entry_id):
         raise HTTPException(404,"Experiment not found.")
+
+
+@router.post("/hybrid/evaluate")
+def hybrid_evaluate(request: HybridEvaluation):
+    return evaluate_hybrid(request)
+
+
+@router.post("/noise-study")
+def run_noise_study(request: NoiseStudyRequest):
+    return noise_study(request)
 
 
 @router.post("/landscape")

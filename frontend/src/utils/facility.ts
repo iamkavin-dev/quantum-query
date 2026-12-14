@@ -10,8 +10,8 @@ const source = [
   ['Classical Lab','classical','Optimization','#78e1bf','Classical compute cluster','Run exact and heuristic solvers on the active graph.','Browser'],
   ['QAOA Lab','qaoa','Quantum algorithms','#68d7e9','Superconducting processor cryostat cutaway','Explore variational parameters, circuit execution and Max-Cut solutions.','Hybrid'],
   ['VQE Lab','vqe','Quantum algorithms','#8eaeef','Variational spectroscopy cryostat cutaway','Minimize the energy of an illustrative one-qubit Hamiltonian.','Browser'],
-  ['Noise Lab','noise','Quantum algorithms','#78e1bf','Noise injection and readout bench','Compare noisy and ideal quantum experiments.','Hybrid'],
-  ['Hybrid Loop','hybrid','Research','#68d7e9','Feedback control ring','Observe classical parameter updates and quantum feedback.','Browser'],
+  ['Noise Lab','noise','Quantum algorithms','#78e1bf','Noise injection and readout bench','Compare ideal and noisy circuits with simulated quantum channels.','FastAPI'],
+  ['Hybrid Loop','hybrid','Research','#68d7e9','Feedback control ring','Run live classical parameter updates and exact quantum feedback.','Hybrid'],
   ['Algorithm Arena','benchmark','Research','#8eaeef','Benchmark wall','Compare classical and quantum simulation results and runtime.','Hybrid'],
   ['Applications Lab','applications','Research','#78e1bf','Applied optimization table','Explore logistics, scheduling, finance and other practical cases.','FastAPI'],
 ] as const
